@@ -1,0 +1,10 @@
+.venv/
+.om_runtime/
+.repro_bug1/
+models/
+openminion-upstream/
+demo_Recording/_build_tmp/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/

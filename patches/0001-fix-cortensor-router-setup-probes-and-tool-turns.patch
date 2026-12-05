@@ -1,0 +1,368 @@
+﻿diff --git a/src/openminion/modules/llm/providers/cortensor/adapter.py b/src/openminion/modules/llm/providers/cortensor/adapter.py
+index 35638f9..fc2f7a8 100644
+--- a/src/openminion/modules/llm/providers/cortensor/adapter.py
++++ b/src/openminion/modules/llm/providers/cortensor/adapter.py
+@@ -289,7 +289,6 @@ class CortensorProvider:
+         tool_call_strategy: str,
+         base_url: str,
+     ) -> dict[str, Any]:
+-        del tool_call_strategy
+         candidates = self._resolve_session_candidates(request=request, config=config)
+         if not candidates:
+             raise LLMCtlError(
+@@ -318,6 +317,7 @@ class CortensorProvider:
+                     config=config,
+                     model=model,
+                     session_id=session_id,
++                    tool_call_strategy=tool_call_strategy,
+                 )
+                 timeout_seconds = self._resolve_transport_timeout_seconds(
+                     api_mode="cortensor_completion",
+@@ -540,7 +540,13 @@ class CortensorProvider:
+         config: dict[str, Any],
+         model: str,
+         session_id: int,
++        tool_call_strategy: str | None = None,
+     ) -> dict[str, Any]:
++        effective_strategy = str(
++            request.metadata.get("tool_call_strategy")
++            or tool_call_strategy
++            or config.get("tool_call_strategy", "hybrid")
++        )
+         timeout_seconds = self._resolve_positive_int(
+             request.metadata.get("timeout_seconds"),
+             default_value=_as_int(config.get("timeout_seconds"), 420),
+@@ -561,7 +567,9 @@ class CortensorProvider:
+         return {
+             "model": model,
+             "session_id": int(session_id),
+-            "prompt": self._build_completion_prompt(request),
++            "prompt": self._build_completion_prompt(
++                request, tool_call_strategy=effective_strategy
++            ),
+             "max_tokens": int(self._resolve_max_tokens(request=request, config=config)),
+             "temperature": _as_float(
+                 request.temperature
+@@ -584,11 +592,19 @@ class CortensorProvider:
+             "client_reference": str(request.metadata.get("client_reference", "")),
+         }
+ 
+-    def _build_completion_prompt(self, request: LLMRequest) -> str:
++    def _build_completion_prompt(
++        self, request: LLMRequest, *, tool_call_strategy: str = "hybrid"
++    ) -> str:
+         sections: list[str] = []
+         messages: list[tuple[str, str]] = []
+         for msg in request.messages:
+             content = str(msg.content or "").strip()
++            if msg.role == "assistant" and not content and msg.tool_calls:
++                serialized_calls = [
++                    {"name": tc.name, "arguments": tc.arguments}
++                    for tc in msg.tool_calls
++                ]
++                content = json.dumps({"tool_calls": serialized_calls})
+             if not content:
+                 continue
+             role = (
+@@ -597,28 +613,40 @@ class CortensorProvider:
+                 else "user"
+             )
+             if role == "tool":
+-                role = "assistant"
++                tool_label = msg.name or msg.tool_call_id or "tool"
++                content = f"[{tool_label}] {content}"
+             messages.append((role, content))
+ 
+         if not messages:
+             return "user:\n\nassistant:"
+ 
+-        current_user = ""
+-        history_messages = messages
+-        current_user = messages[-1][1]
+-        history_messages = messages[:-1]
++        last_user_idx = -1
++        for idx in range(len(messages) - 1, -1, -1):
++            if messages[idx][0] == "user":
++                last_user_idx = idx
++                break
++
++        if last_user_idx >= 0:
++            current_user = messages[last_user_idx][1]
++            history_messages = messages[:last_user_idx]
++            trailing_tool_events = messages[last_user_idx + 1 :]
++        else:
++            current_user = messages[-1][1]
++            history_messages = messages[:-1]
++            trailing_tool_events = []
+ 
+         system_chunks = [
+             content
+-            for role, content in history_messages
++            for role, content in messages
+             if role == "system" and content.strip()
+         ]
+         if system_chunks:
+             sections.append("System instruction:\n" + "\n\n".join(system_chunks))
+ 
+-        if request.tools and supports_fallback_tool_calling(
+-            request.metadata.get("tool_call_strategy", "hybrid")
+-        ):
++        effective_strategy = str(
++            request.metadata.get("tool_call_strategy") or tool_call_strategy or "hybrid"
++        )
++        if request.tools and supports_fallback_tool_calling(effective_strategy):
+             fallback_instruction = build_fallback_tool_call_instruction(request.tools)
+             if fallback_instruction:
+                 sections.append(fallback_instruction)
+@@ -626,7 +654,7 @@ class CortensorProvider:
+         filtered_history: list[tuple[str, str]] = [
+             (role, content)
+             for role, content in history_messages
+-            if role in {"user", "assistant"}
++            if role in {"user", "assistant", "tool"}
+         ]
+         while (
+             filtered_history
+@@ -635,13 +663,18 @@ class CortensorProvider:
+         ):
+             filtered_history.pop()
+ 
+-        history_lines: list[str] = []
+-        for role, content in filtered_history:
+-            history_lines.append(f"{role}: {content}")
++        history_lines: list[str] = [
++            f"{role}: {content}" for role, content in filtered_history
++        ]
+         if history_lines:
+             sections.append("Conversation history:\n" + "\n".join(history_lines))
+ 
+         sections.append(f"user: {current_user.strip()}")
++        if trailing_tool_events:
++            trace_lines = [
++                f"{role}: {content}" for role, content in trailing_tool_events
++            ]
++            sections.append("Tool execution trace:\n" + "\n".join(trace_lines))
+         sections.append("assistant:")
+         return "\n\n".join(section for section in sections if section.strip())
+ 
+diff --git a/src/openminion/modules/llm/setup_catalog.py b/src/openminion/modules/llm/setup_catalog.py
+index 4056ce1..3bfd7c1 100644
+--- a/src/openminion/modules/llm/setup_catalog.py
++++ b/src/openminion/modules/llm/setup_catalog.py
+@@ -29,13 +29,18 @@ class ProviderSetupPreset:
+     recommended_models: tuple[str, ...]
+     discovery_posture: ModelDiscoveryPosture
+     is_local: bool = False
++    credential_optional: bool = False
+     setup_help_url: str = ""
+     requires_base_url: bool = False
+     timeout_seconds: int | None = None
+ 
+     @property
+     def requires_credential(self) -> bool:
+-        return bool(self.credential_env) and not self.is_local
++        return (
++            bool(self.credential_env)
++            and not self.is_local
++            and not self.credential_optional
++        )
+ 
+ 
+ @dataclass(frozen=True)
+@@ -150,6 +155,7 @@ _PRESETS: tuple[ProviderSetupPreset, ...] = (
+         credential_env="CORTENSOR_API_KEY",
+         recommended_models=("gpt-oss-20b",),
+         discovery_posture="configured",
++        credential_optional=True,
+     ),
+     ProviderSetupPreset(
+         preset_id="minimax",
+diff --git a/src/openminion/services/health/probes.py b/src/openminion/services/health/probes.py
+index 5f4b7e3..082bf04 100644
+--- a/src/openminion/services/health/probes.py
++++ b/src/openminion/services/health/probes.py
+@@ -2,8 +2,12 @@ from dataclasses import dataclass
+ from pathlib import Path
+ from typing import Any
+ from collections.abc import Callable, Iterable
++from urllib.parse import urlparse
+ 
+ from openminion.base.config.env import resolve_environment_config
++from openminion.modules.llm.providers.cortensor.config import (
++    resolve_cortensor_runtime_config,
++)
+ from openminion.modules.storage.runtime.context import build_runtime_storage
+ 
+ 
+@@ -164,12 +168,13 @@ def probe_provider_key(config: Any, provider_name: str) -> ProbeResult | None:
+ def probe_provider_session(config: Any, provider_name: str) -> ProbeResult | None:
+     if provider_name != "cortensor":
+         return None
++    cortensor_cfg = resolve_cortensor_runtime_config(config)
+     if not _cortensor_completion_mode(
+-        api_mode=config.providers.cortensor.api_mode,
+-        base_url=config.providers.cortensor.base_url,
++        api_mode=cortensor_cfg.api_mode,
++        base_url=cortensor_cfg.base_url,
+     ):
+         return None
+-    session_ids = _resolve_cortensor_session_candidates(config)
++    session_ids = _resolve_cortensor_session_candidates(cortensor_cfg)
+     if not session_ids:
+         return ProbeResult(
+             id="provider.cortensor.session_id",
+@@ -315,14 +320,17 @@ def _resolve_key_source(config_key: str, env_name: str, default_env: str) -> str
+     return None
+ 
+ 
+-def _resolve_cortensor_session_candidates(config: Any) -> list[int]:
++def _resolve_cortensor_session_candidates(cortensor_cfg: Any) -> list[int]:
++    provider_cfg = getattr(
++        getattr(cortensor_cfg, "providers", None), "cortensor", cortensor_cfg
++    )
+     seen: set[int] = set()
+     results: list[int] = []
+     for raw_value in [
+-        config.providers.cortensor.session_id,
+-        *list(config.providers.cortensor.session_ids),
+-        *list(config.providers.cortensor.dedicated_session_ids),
+-        *list(config.providers.cortensor.ephemeral_session_ids),
++        provider_cfg.session_id,
++        *list(provider_cfg.session_ids),
++        *list(provider_cfg.dedicated_session_ids),
++        *list(provider_cfg.ephemeral_session_ids),
+     ]:
+         try:
+             parsed = int(raw_value)
+@@ -339,4 +347,5 @@ def _cortensor_completion_mode(*, api_mode: str, base_url: str) -> bool:
+     mode = (api_mode or "").strip().lower()
+     if mode in {"cortensor_completion", "openai_chat"}:
+         return mode == "cortensor_completion"
+-    return base_url.strip().lower().endswith("/completions")
++    parsed_path = urlparse(base_url.strip()).path.rstrip("/").lower()
++    return parsed_path.endswith("/completions")
+diff --git a/tests/test_cortensor_router_bugfixes.py b/tests/test_cortensor_router_bugfixes.py
+new file mode 100644
+index 0000000..8e7e1cc
+--- /dev/null
++++ b/tests/test_cortensor_router_bugfixes.py
+@@ -0,0 +1,101 @@
++"""Regression tests for Cortensor Router setup, health probes, and completion tool turns."""
++
++from __future__ import annotations
++
++import os
++from unittest.mock import patch
++
++from openminion.base.config import OpenMinionConfig
++from openminion.modules.llm.providers.cortensor.adapter import CortensorProvider
++from openminion.modules.llm.schemas import LLMRequest, Message, ToolCall, ToolSpec
++from openminion.modules.llm.setup_catalog import get_setup_preset
++from openminion.services.health.probes import probe_provider_session
++
++
++def test_cortensor_router_preset_allows_authless_local_setup() -> None:
++    """Bug 1: Local Cortensor Router (127.0.0.1:8080) should not require an API key during --no-chat setup."""
++    preset = get_setup_preset("cortensor-router")
++    assert preset.default_base_url.startswith("http://127.0.0.1:")
++    assert preset.requires_credential is False
++
++
++def test_probe_provider_session_honors_cortensor_env_overrides() -> None:
++    """Bug 2: Health/doctor session probe must honor CORTENSOR_SESSION_ID / CORTENSOR_API_MODE env overrides."""
++    config = OpenMinionConfig()
++    config.providers.cortensor.session_id = 0
++    config.providers.cortensor.session_ids = []
++    config.providers.cortensor.base_url = "http://127.0.0.1:8080/api/v2/completions"
++    config.providers.cortensor.api_mode = "auto"
++
++    with patch.dict(os.environ, {"CORTENSOR_SESSION_ID": "42"}, clear=False):
++        probe = probe_provider_session(config, "cortensor")
++        assert probe is not None
++        assert probe.status == "ok", f"Expected ok with CORTENSOR_SESSION_ID=42, got {probe}"
++        assert "42" in probe.message
++
++    with patch.dict(
++        os.environ,
++        {"CORTENSOR_SESSION_ID": "", "CORTENSOR_API_MODE": "openai_chat"},
++        clear=False,
++    ):
++        probe_chat = probe_provider_session(config, "cortensor")
++        assert probe_chat is None
++
++
++def test_cortensor_completion_prompt_respects_strategy_and_tool_history() -> None:
++    """Bug 3: Completion mode must honor config tool_call_strategy and preserve assistant tool_calls + tool outputs."""
++    provider = CortensorProvider()
++    tool_spec = ToolSpec(
++        name="inspect_router_node",
++        description="Inspect router node latency",
++        input_schema={"type": "object", "properties": {"node_id": {"type": "string"}}},
++    )
++
++    # Part A: config tool_call_strategy='native' (no fallback) must not inject fallback prompt instructions
++    req_first = LLMRequest(
++        messages=[Message(role="user", content="Check node alpha")],
++        tools=[tool_spec],
++    )
++    payload_native = provider._build_completion_payload(
++        request=req_first,
++        config={"tool_call_strategy": "native"},
++        model="gpt-oss-20b",
++        session_id=7,
++    )
++    assert "tool_calls" not in payload_native["prompt"].lower()
++
++    # Part B: multi-turn follow-up after tool execution must retain assistant tool_calls and user question
++    req_followup = LLMRequest(
++        messages=[
++            Message(role="user", content="Check node alpha"),
++            Message(
++                role="assistant",
++                content="",
++                tool_calls=[
++                    ToolCall(
++                        id="call_1",
++                        name="inspect_router_node",
++                        arguments={"node_id": "alpha"},
++                    )
++                ],
++            ),
++            Message(
++                role="tool",
++                name="inspect_router_node",
++                tool_call_id="call_1",
++                content='{"node_id": "alpha", "p95_ms": 142, "healthy": true}',
++            ),
++        ],
++        tools=[tool_spec],
++    )
++    payload_followup = provider._build_completion_payload(
++        request=req_followup,
++        config={"tool_call_strategy": "hybrid"},
++        model="gpt-oss-20b",
++        session_id=7,
++    )
++    prompt_text = payload_followup["prompt"]
++    assert "inspect_router_node" in prompt_text
++    assert '"node_id": "alpha"' in prompt_text
++    assert "user: Check node alpha" in prompt_text
++    assert not prompt_text.endswith('user: {"node_id": "alpha", "p95_ms": 142, "healthy": true}\n\nassistant:')
+diff --git a/tests/test_health_doctor_probe_parity.py b/tests/test_health_doctor_probe_parity.py
+index e75af90..919fb7b 100644
+--- a/tests/test_health_doctor_probe_parity.py
++++ b/tests/test_health_doctor_probe_parity.py
+@@ -25,10 +25,12 @@ class HealthDoctorProbeParityTests(unittest.TestCase):
+ 
+     def test_storage_failure_parity(self) -> None:
+         with tempfile.TemporaryDirectory() as tmp:
++            blocker_file = Path(tmp) / "not-a-directory"
++            blocker_file.write_text("file", encoding="utf-8")
+             config_path = self._write_config(
+                 tmp,
+                 provider="echo",
+-                storage_path="/dev/null/openminion-health.db",
++                storage_path=str(blocker_file / "openminion-health.db"),
+             )
+             _, health_payload = self._run_health(config_path)
+             _, doctor_payload = self._run_doctor(config_path)

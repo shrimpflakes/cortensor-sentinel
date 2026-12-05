@@ -1,0 +1,68 @@
+{
+  "stages": {
+    "1_runtime_posture": {
+      "runtime_mode": "brain",
+      "brain_bridge_active": true
+    },
+    "2_triage_and_sessions": {
+      "triage_text": "sentinel: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closure judge before retrying; earlier tool side effects may exist.",
+      "shared_session_id": "cortensor-incident-001",
+      "shared_followup_text": "sentinel: The stalled session ID identified in this incident was e1486fbbbf9e56a3cabf846caed83ad14fedd9f27cc94a75700235089b4c2347.",
+      "isolated_session_id": "cortensor-isolated-check",
+      "isolated_text": "sentinel: No"
+    },
+    "3_policy_gated_failover": {
+      "denied_turn_text": "sentinel: Confirmation denied. The action was not run.",
+      "primary_after_deny": 101,
+      "approved_turn_text": "sentinel: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closure judge before retrying; earlier tool side effects may exist.",
+      "primary_after_approve": 102,
+      "healthy_pool_after_approve": [
+        102,
+        205
+      ],
+      "approval_audit": [
+        {
+          "approval_id": "call_88fe83cc4c6c47688d96a440962fcd77_1",
+          "tool_name": "quarantine_stalled_session",
+          "args": {
+            "session_id": 101,
+            "reason": "EMPTY_URN_CONTENT stall"
+          },
+          "approved": false
+        },
+        {
+          "approval_id": "call_2337b7886c454d34983fa2281936737d_1",
+          "tool_name": "quarantine_stalled_session",
+          "args": {
+            "session_id": 101,
+            "reason": "EMPTY_URN_CONTENT stall"
+          },
+          "approved": true
+        }
+      ]
+    },
+    "4_subagent_audit": {
+      "auditor_text": "sentinel: The audit session indicates that there was a failure during the failover process. The cluster has been quarantined due to an empty urn content stall."
+    },
+    "5_structured_report": {
+      "overall_health": "recovered",
+      "primary_session_id": 102,
+      "quarantined_sessions": [
+        101
+      ],
+      "root_cause_summary": "Session 101 stalled on EMPTY_URN_CONTENT offchain blob",
+      "recommended_operator_action": "Keep traffic on dedicated session 102 and inspect S3 blob worker",
+      "openminion_blocks_exercised": [
+        "APIRuntime",
+        "Agent",
+        "@tool(READ_ONLY)",
+        "@tool(policy-gated)",
+        "approval_callback",
+        "sessions",
+        "subagent",
+        "output_type(Pydantic)",
+        "diagnostics"
+      ]
+    }
+  }
+}

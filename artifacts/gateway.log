@@ -1,0 +1,35 @@
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  16%|█▌        | 47/290 [00:00<00:00, 383.99it/s]Loading weights:  30%|██▉       | 86/290 [00:00<00:00, 365.91it/s]Loading weights:  42%|████▏     | 123/290 [00:00<00:00, 327.77it/s]Loading weights:  54%|█████▍    | 156/290 [00:00<00:00, 305.93it/s]Loading weights:  66%|██████▌   | 191/290 [00:00<00:00, 306.87it/s]Loading weights:  79%|███████▊  | 228/290 [00:00<00:00, 312.79it/s]Loading weights:  90%|████████▉ | 260/290 [00:00<00:00, 287.66it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 314.62it/s]
+[v2/completions] session=102 in=994 out=22 dt=4.42s
+[v2/completions] session=102 in=983 out=53 dt=7.76s
+[v2/completions] session=102 in=337 out=95 dt=10.46s
+[v2/completions] session=102 in=471 out=94 dt=10.75s
+[v2/completions] session=102 in=1029 out=19 dt=4.39s
+[v2/completions] session=102 in=551 out=21 dt=3.47s
+[v2/completions] session=102 in=1044 out=23 dt=4.82s
+[v2/completions] session=102 in=991 out=29 dt=5.16s
+[v2/completions] session=102 in=949 out=65 dt=8.88s
+[v2/completions] session=102 in=332 out=71 dt=8.29s
+[v2/completions] session=102 in=466 out=90 dt=10.24s
+[v2/completions] session=102 in=993 out=2 dt=2.40s
+[v2/completions] session=102 in=952 out=2 dt=2.22s
+[v2/completions] session=102 in=340 out=88 dt=9.97s
+[v2/completions] session=102 in=474 out=90 dt=10.37s
+[v2/completions] session=102 in=996 out=28 dt=5.22s
+[v2/completions] session=102 in=977 out=10 dt=3.18s
+[v2/completions] session=102 in=332 out=91 dt=10.56s
+[v2/completions] session=102 in=466 out=85 dt=9.66s
+[v2/completions] session=102 in=1006 out=28 dt=5.37s
+[v2/completions] session=102 in=986 out=10 dt=3.10s
+[v2/completions] session=102 in=333 out=70 dt=7.34s
+[v2/completions] session=102 in=467 out=84 dt=9.39s
+[v2/completions] session=102 in=1066 out=39 dt=6.61s
+[v2/completions] session=102 in=337 out=14 dt=2.19s
+[v2/completions] session=102 in=1057 out=16 dt=3.96s
+[v2/completions] session=102 in=1016 out=31 dt=5.36s
+[v2/completions] session=102 in=981 out=31 dt=5.13s
+[v2/completions] session=102 in=385 out=69 dt=7.49s
+[v2/completions] session=102 in=519 out=97 dt=12.40s
+[v2/completions] session=102 in=1013 out=86 dt=11.59s
+[v2/completions] session=102 in=986 out=137 dt=17.66s
+[v2/completions] session=102 in=443 out=85 dt=9.98s
+[v2/completions] session=102 in=577 out=90 dt=12.00s

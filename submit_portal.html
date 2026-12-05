@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Cortensor Hackathon #5 · 一键提交领航台</title>
+<style>
+  body { font-family: "Microsoft YaHei", system-ui, sans-serif; background: #0b1120; color: #e2e8f0; margin: 0; padding: 28px 16px; }
+  .wrap { max-width: 900px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 28px 32px; box-shadow: 0 20px 40px rgba(0,0,0,0.45); }
+  .badge { display: inline-block; background: #10b981; color: #052e16; font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: 13px; }
+  h1 { margin: 12px 0 6px; font-size: 23px; color: #f8fafc; }
+  h2 { margin: 22px 0 10px; font-size: 16px; color: #38bdf8; border-left: 4px solid #38bdf8; padding-left: 10px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+  a.btn, button.btn { background: #0284c7; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.btn.copy { background: #059669; }
+  button.btn.sec { background: #475569; }
+  textarea { width: 100%; box-sizing: border-box; background: #0f172a; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-family: Consolas, monospace; font-size: 13px; margin-top: 6px; }
+  video { width: 100%; border-radius: 10px; border: 1px solid #334155; background: #000; margin-top: 8px; }
+  .step { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; line-height: 1.65; font-size: 14px; }
+  code { color: #fbbf24; font-family: Consolas, monospace; }
+  #toast { position: fixed; bottom: 24px; right: 24px; background: #10b981; color: #052e16; font-weight: 700; padding: 10px 18px; border-radius: 8px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">✓ 实盘真模型已跑通 · 8 项回归测试全绿 · 1080p 有声演示视频已生成</span>
+  <h1>Cortensor Hackathon #5 · 一键交卷领航台（总奖池 $1,150 USD）</h1>
+  <p style="color:#94a3b8;font-size:14px;margin-top:4px;">截止时间：<strong>2026-12-19 15:59（北京时间）</strong> · 作品：<code>Cortensor Sentinel</code>（OpenMinion 0.1 Python SDK）</p>
+
+  <h2>第一步：预览自动生成的 1080p 英文配音演示视频（上传至 YouTube/Loom 或 DoraHacks）</h2>
+  <video controls src="demo_Recording/cortensor_sentinel_demo.mp4"></video>
+
+  <h2>第二步：3 分钟完成 GitHub 上传与 DoraHacks 提交</h2>
+  <div class="step">
+    1. 点击下方按钮先 <strong>Fork &amp; Star</strong> 官方仓库 <code>OpenMinion/openminion</code>，并在你自己的 GitHub 新建公开仓库 <code>cortensor-sentinel</code>，将当前文件夹代码推送上去（已配好 <code>.gitignore</code> 自动过滤大体积缓存）。<br>
+    2. 打开 DoraHacks 赛事页点击 <strong>Register &amp; Submit Build</strong>，用下方【一键复制】按钮填入标题、简介与正文，附上公开 GitHub 链接与演示视频链接即可！<br>
+    3. <strong>额外冲击 Bonus 加分奖</strong>：点击【打开 OpenMinion Issue 提交页】，把下方准备好的原创 Bug 报告贴进去（补丁文件已在 <code>patches/0001-fix-cortensor-router-setup-probes-and-tool-turns.patch</code>）。
+  </div>
+
+  <div class="btns">
+    <a class="btn" href="https://dorahacks.io/hackathon/2418/detail" target="_blank">1. 打开 DoraHacks #5 提交页 ↗</a>
+    <a class="btn" href="https://github.com/OpenMinion/openminion" target="_blank">2. Fork &amp; Star OpenMinion ↗</a>
+    <a class="btn" href="https://github.com/new" target="_blank">3. 新建公开 GitHub 仓库 ↗</a>
+    <a class="btn" href="https://github.com/OpenMinion/openminion/issues/new" target="_blank">4. 提交 Bonus Bug Issue ↗</a>
+  </div>
+
+  <h2>表单一键复制区</h2>
+  <div class="btns">
+    <button class="btn copy" onclick="cp('f_title')">复制作品标题 (Build Name)</button>
+    <button class="btn copy" onclick="cp('f_pitch')">复制一句话简介 (Tagline)</button>
+    <button class="btn copy" onclick="cp('f_desc')">复制完整参赛说明 (Markdown)</button>
+    <button class="btn sec" onclick="cp('f_issue')">复制 OpenMinion Bug Issue 正文</button>
+  </div>
+
+  <textarea id="f_title" rows="1" readonly>Cortensor Sentinel — OpenMinion 0.1 Router Triage & Failover Agent</textarea>
+  <textarea id="f_pitch" rows="2" readonly>Inspectable SRE & policy-gated session-failover agent built on the OpenMinion 0.1 Python SDK for Cortensor Mainnet Alpha routers, exercising 9 SDK building blocks with 4 verified upstream bug fixes.</textarea>
+  <textarea id="f_desc" rows="7" readonly>## Overview
+Cortensor Sentinel is a repeatable, real-model-backed diagnostic and failover agent built with the OpenMinion 0.1 Python SDK (openminion==0.1.25). It detects EMPTY_URN_CONTENT (urn:blob off-chain stalls) across Cortensor Router session pools, gates session quarantine behind human-in-the-loop OpenMinion Action Policy approvals, audits failover logs via a bounded subagent, and emits a Pydantic-validated SentinelTriageReport.
+
+## OpenMinion 0.1 SDK Building Blocks Exercised (9 Modules)
+1. Shared APIRuntime lifecycle & runtime_posture() diagnostics
+2. @tool(min_scope="READ_ONLY", idempotent=True) automatic probes
+3. Policy-gated mutating @tool + single-shot approval_callback (tested both Deny and Allow-Once paths)
+4. Durable SQLite session recall (cortensor-incident-001) vs clean session isolation
+5. Bounded delegation via subagent(timeout_seconds=60)
+6. Typed Pydantic validation via Agent(output_type=SentinelTriageReport) + ProviderError/TurnTimeoutError handling
+7. Dual-protocol real neural inference (Qwen2.5-0.5B-Instruct serving both Cortensor Router /api/v2/completions and OpenAI/Portal /v1/chat/completions)
+
+## What Worked, What Broke & Bonus Upstream Fixes
+Full evaluation in docs/BUILDING_BLOCKS_TESTED.md and docs/BUG_REPORTS_AND_FIX_PRS.md (with git patch & 8 passing pytest regression tests):
+- Fixed cortensor-router --no-chat setup rejecting authless local 127.0.0.1:8080 nodes
+- Fixed openminion doctor probe_provider_session ignoring CORTENSOR_SESSION_ID / CORTENSOR_API_MODE env vars
+- Fixed CortensorProvider._build_completion_prompt dropping tool_call_strategy and multi-turn assistant.tool_calls
+- Fixed POSIX /dev/null path assumption in health parity tests on Windows</textarea>
+  <textarea id="f_issue" rows="5" readonly>[Bug] Cortensor Router preset, health session probe env overrides, and completion-mode multi-turn tool prompt issues in 0.1.25
+
+Environment: openminion==0.1.25 (main), Python 3.14.3, Windows 11 (win32)
+
+While building Cortensor Sentinel on the 0.1 Python SDK, we reproduced and prepared a tested fix patch (8/8 pytest passing) for three linked Cortensor Router issues:
+1. `setup_catalog.py`: `openminion setup --provider cortensor-router --no-chat` fails without `CORTENSOR_API_KEY`, contradicting `probes.py:151` and `CortensorProvider.complete(required=False)` for authless local `127.0.0.1:8080` router nodes.
+2. `services/health/probes.py`: `probe_provider_session()` inspects raw `config.providers.cortensor` without calling `resolve_cortensor_runtime_config(config)`, causing `openminion doctor` and `/health` to falsely fail when `CORTENSOR_SESSION_ID` or `CORTENSOR_API_MODE` are supplied via environment variables.
+3. `providers/cortensor/adapter.py`: `_complete_via_completion_mode()` executes `del tool_call_strategy` (ignoring `config["tool_call_strategy"]` during prompt construction) and `_build_completion_prompt()` skips `assistant` messages with empty `.content` (dropping `.tool_calls`) while relabeling trailing `role="tool"` observations as `user:`.
+
+We have a minimal regression test suite (`tests/test_cortensor_router_bugfixes.py`) and clean fix ready—please let us know if a PR to `dev`/`main` is welcome!</textarea>
+</div>
+<div id="toast">已复制到剪贴板！</div>
+<script>
+function cp(id) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.value);
+  const t = document.getElementById('toast');
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 1800);
+}
+</script>
+</body>
+</html>
