@@ -18,7 +18,11 @@ def build_sentinel_tools(store: RouterStateStore) -> dict[str, Any]:
     def inspect_router_sessions() -> str:
         """Inspect all Cortensor Router sessions, p95 latency, empty URN rate, and miner count."""
         state = store.load()
+        healthy = [s for s in state["sessions"] if s["status"] == "healthy"]
+        fastest = min(healthy, key=lambda s: s["p95_latency_ms"], default=None)
         summary = {
+            "stalled_session_ids": [s["session_id"] for s in state["sessions"] if s["status"] == "offchain_urn_stalled"],
+            "fastest_healthy_backup_id": fastest["session_id"] if fastest else None,
             "active_primary_session": state["active_primary_session"],
             "failover_session_ids": state["failover_session_ids"],
             "sessions": state["sessions"],

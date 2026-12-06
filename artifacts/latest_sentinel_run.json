@@ -5,16 +5,16 @@
       "brain_bridge_active": true
     },
     "2_triage_and_sessions": {
-      "triage_text": "sentinel: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closure judge before retrying; earlier tool side effects may exist.",
+      "triage_text": "sentinel: Inspecting router sessions revealed stalled session ID 101 with fast healthy backup ID 102.",
       "shared_session_id": "cortensor-incident-001",
-      "shared_followup_text": "sentinel: The stalled session ID identified in this incident was e1486fbbbf9e56a3cabf846caed83ad14fedd9f27cc94a75700235089b4c2347.",
+      "shared_followup_text": "sentinel: stalled-0",
       "isolated_session_id": "cortensor-isolated-check",
       "isolated_text": "sentinel: No"
     },
     "3_policy_gated_failover": {
       "denied_turn_text": "sentinel: Confirmation denied. The action was not run.",
       "primary_after_deny": 101,
-      "approved_turn_text": "sentinel: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closure judge before retrying; earlier tool side effects may exist.",
+      "approved_turn_text": "sentinel: The quarantine_stalled_session tool executed successfully with a quarantined session ID of 101 and new primary session ID 102, resulting in healthy pools of 102 and 205.",
       "primary_after_approve": 102,
       "healthy_pool_after_approve": [
         102,
@@ -22,7 +22,7 @@
       ],
       "approval_audit": [
         {
-          "approval_id": "call_88fe83cc4c6c47688d96a440962fcd77_1",
+          "approval_id": "call_4ea03511ee3f41a5bf019230a10df38b_1",
           "tool_name": "quarantine_stalled_session",
           "args": {
             "session_id": 101,
@@ -31,7 +31,7 @@
           "approved": false
         },
         {
-          "approval_id": "call_2337b7886c454d34983fa2281936737d_1",
+          "approval_id": "call_cf7f9fb253d84889990ca49ddcb5606f_1",
           "tool_name": "quarantine_stalled_session",
           "args": {
             "session_id": 101,
@@ -42,7 +42,7 @@
       ]
     },
     "4_subagent_audit": {
-      "auditor_text": "sentinel: The audit session indicates that there was a failure during the failover process. The cluster has been quarantined due to an empty urn content stall."
+      "auditor_text": "sentinel: Inspect router sessions completed successfully with no issues."
     },
     "5_structured_report": {
       "overall_health": "recovered",

@@ -19,10 +19,7 @@ from rich.table import Table
 from .workflow import run_sentinel_workflow
 
 
-def _find_free_port(preferred: int = 18080) -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        if s.connect_ex(("127.0.0.1", preferred)) != 0:
-            return preferred
+def _find_free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         return int(s.getsockname()[1])
@@ -128,7 +125,7 @@ def main() -> int:
         if args.config:
             cfg_path = Path(args.config).resolve()
         else:
-            port = _find_free_port(18080)
+            port = _find_free_port() if args.spawn_local_llm else 18080
             if args.spawn_local_llm:
                 console.print(f"[bold cyan]Booting real neural LLM gateway ({args.model}) on 127.0.0.1:{port}...[/]")
                 (ws / "artifacts").mkdir(parents=True, exist_ok=True)
@@ -153,6 +150,7 @@ def main() -> int:
         out_file.parent.mkdir(parents=True, exist_ok=True)
         out_file.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
+        print(json.dumps(summary, indent=2), flush=True)
         rep = summary["stages"]["5_structured_report"]
         tbl = Table(title="Cortensor Sentinel Triage Outcome (Validated via OpenMinion)")
         tbl.add_column("Field", style="cyan", no_wrap=True)
@@ -162,7 +160,7 @@ def main() -> int:
         tbl.add_row("Quarantined Sessions", str(rep["quarantined_sessions"]))
         tbl.add_row("Root Cause", str(rep["root_cause_summary"]))
         tbl.add_row("Recommended Action", str(rep["recommended_operator_action"]))
-        tbl.add_row("Artifact Saved", str(out_file))
+        tbl.add_row("Artifact Saved", str(out_file.relative_to(ws)))
         console.print(tbl)
         return 0
     finally:

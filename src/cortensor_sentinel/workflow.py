@@ -47,7 +47,7 @@ def run_sentinel_workflow(
     config_path: Path,
     workspace_dir: Path,
     agent_id: str = "sentinel",
-    timeout_seconds: float = 90.0,
+    timeout_seconds: float = 120.0,
 ) -> dict[str, Any]:
     """Execute the full OpenMinion diagnostic, session-memory, approval, delegation & typed report loop."""
     home_root = workspace_dir / ".om_runtime" / "home"
@@ -102,7 +102,7 @@ def run_sentinel_workflow(
             session_id="cortensor-incident-001",
         ) as verifier:
             memory_turn = verifier.run(
-                "Which stalled session ID did we just identify in this incident?",
+                "Based on the router inspection above in this session, state in one short sentence which three-digit session ID is stalled.",
                 timeout_seconds=timeout_seconds,
             )
             isolated_turn = verifier.run(
@@ -154,16 +154,24 @@ def run_sentinel_workflow(
         }
 
         # Stage 4: Bounded subagent verification
-        with Agent(runtime=runtime, agent_id=agent_id, name="lead-coordinator", tools=[]) as coordinator:
+        with Agent(
+            runtime=runtime,
+            agent_id=agent_id,
+            name="lead-coordinator",
+            tools=[tools_map["inspect_router_sessions"]],
+        ) as coordinator:
             reviewer = subagent(
                 coordinator,
                 name="post-failover-auditor",
-                instructions="Verify in two sentences that session 101 is quarantined and session 102 is active.",
-                tools=[],
-                timeout_seconds=60,
+                instructions=(
+                    "Call inspect_router_sessions and confirm in one short sentence that stalled session 101 "
+                    "is quarantined and healthy session 102 is active."
+                ),
+                tools=[tools_map["inspect_router_sessions"]],
+                timeout_seconds=120,
             )
             subagent_review = reviewer.run(
-                f"Audit cluster state after failover: {json.dumps(updated_cluster['audit_log'])}"
+                "Inspect the router session pool after failover and confirm session 101 is quarantined and session 102 is active."
             )
         trace_summary["stages"]["4_subagent_audit"] = {
             "auditor_text": subagent_review.text,
