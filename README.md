@@ -74,5 +74,7 @@ cortensor-sentinel --config ./live_agents.json
 ## Hackathon Submission Docs & Bonus Fix Patch
 
 - **Building Blocks Tested & Product Feedback (`What We Learned`)**: [`docs/BUILDING_BLOCKS_TESTED.md`](docs/BUILDING_BLOCKS_TESTED.md)
+- **Upstream OpenMinion Bug Issue Reported**: https://github.com/openminion/openminion/issues/1030
+- **Substantive Fix Branch (`8 passed` in `pytest`)**: https://github.com/shrimpflakes/openminion/tree/fix/cortensor-router-setup-probes-and-tools
 - **Original OpenMinion Bug Reports & Substantive Fix Patch**: [`docs/BUG_REPORTS_AND_FIX_PRS.md`](docs/BUG_REPORTS_AND_FIX_PRS.md) & [`patches/0001-fix-cortensor-router-setup-probes-and-tool-turns.patch`](patches/0001-fix-cortensor-router-setup-probes-and-tool-turns.patch)
 - **Latest Verified Run Artifact**: [`artifacts/latest_sentinel_run.json`](artifacts/latest_sentinel_run.json)
