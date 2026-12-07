@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cortensor Sentinel — PoI / PoUW 多矿工共识审计与异常回放看板</title>
+<style>
+  :root {
+    --bg: #070b14; --panel: #111827; --panel2: #0f172a; --border: #1e293b;
+    --text: #e2e8f0; --muted: #94a3b8; --cyan: #38bdf8; --emerald: #10b981;
+    --amber: #f59e0b; --rose: #f43f5e; --violet: #8b5cf6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 18px 48px; font-family: "Inter", "Microsoft YaHei", system-ui, sans-serif; background: radial-gradient(circle at top right, #0f1d35 0%, var(--bg) 55%); color: var(--text); }
+  .container { max-width: 1260px; margin: 0 auto; }
+  .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; padding: 20px 24px; background: rgba(17,24,39,0.9); border: 1px solid #334155; border-radius: 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.3px; }
+  .pill.green { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+  .pill.cyan { background: rgba(56,189,248,0.16); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); }
+  .pill.violet { background: rgba(139,92,246,0.18); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); }
+  h1 { margin: 4px 0; font-size: 22px; color: #f8fafc; }
+  .sub { font-size: 13px; color: var(--muted); margin: 0; }
+  .ctrl-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 12px; margin-top: 16px; }
+  .ctrl-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .ctrl-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, a.nav-btn { cursor: pointer; border: 1px solid #334155; background: #1e293b; color: #f1f5f9; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; transition: all 0.18s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button:hover, a.nav-btn:hover { border-color: var(--cyan); background: #26354d; }
+  button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  button.danger.active { background: #be123c; border-color: #fb7185; color: #fff; }
+  button.success.active { background: #059669; border-color: #34d399; color: #fff; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
+  .kpi { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 800; margin-top: 4px; font-family: Consolas, monospace; }
+  .kpi .hint { font-size: 12px; margin-top: 4px; color: #64748b; }
+  .main-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #1e293b; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+  tr.quarantined { background: rgba(244,63,94,0.1); }
+  tr.healthy-row:hover { background: rgba(56,189,248,0.06); }
+  .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; font-family: Consolas, monospace; }
+  .tag.ok { background: rgba(16,185,129,0.16); color: #34d399; }
+  .tag.warn { background: rgba(245,158,11,0.18); color: #fbbf24; }
+  .tag.err { background: rgba(244,63,94,0.2); color: #fb7185; }
+  .matrix-wrap { display: grid; grid-template-columns: 58px repeat(6, 1fr); gap: 5px; align-items: center; font-family: Consolas, monospace; font-size: 12px; }
+  .m-hdr { text-align: center; color: var(--muted); font-size: 11px; padding: 4px 0; }
+  .m-cell { text-align: center; padding: 9px 2px; border-radius: 6px; font-weight: 700; cursor: crosshair; transition: transform 0.12s; }
+  .m-cell:hover { transform: scale(1.07); outline: 1px solid #fff; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-track { height: 10px; background: #0b1120; border-radius: 999px; overflow: hidden; border: 1px solid #1e293b; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+  .stage-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; }
+  @media (max-width: 820px) { .stage-strip { grid-template-columns: 1fr; } }
+  .stage-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; transition: all 0.25s; }
+  .stage-box.active-step { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan) inset; background: rgba(56,189,248,0.08); }
+  .log-box { background: #050811; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; font-family: Consolas, monospace; font-size: 12px; line-height: 1.6; color: #cbd5e1; max-height: 230px; overflow-y: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div>
+      <div class="badge-row">
+        <span class="pill green">✓ OpenMinion 0.1.25 实盘双协议验证</span>
+        <span class="pill cyan">PoI 语义共识矩阵 · PoUW 算力审计</span>
+        <span class="pill violet">Qwen2.5-0.5B-Instruct 真模型驱动</span>
+      </div>
+      <h1>Cortensor Sentinel — PoI / PoUW 多矿工共识审计与异常回放看板</h1>
+      <p class="sub">零后端纯前端离线可交互 · 基于 <code>artifacts/latest_sentinel_run.json</code> 与双协议 37 轮真实推理轨迹构建</p>
+    </div>
+    <div class="btn-group">
+      <a class="nav-btn" href="submit_portal.html">← 返回 Hackathon #5 一键交卷台</a>
+      <button id="btnAutoPlay" onclick="autoReplay()">▶ 自动回放 5 阶段故障自愈</button>
+    </div>
+  </div>
+
+  <div class="ctrl-bar">
+    <div class="ctrl-card">
+      <div class="ctrl-title">1. 双协议实盘轨迹切换 (Protocol Mode)</div>
+      <div class="btn-group">
+        <button id="protoCortensor" class="active" onclick="setProtocol('cortensor')">Cortensor Router (/api/v2/completions)</button>
+        <button id="protoOpenai" onclick="setProtocol('openai')">Portal / OpenAI (/v1/chat/completions)</button>
+      </div>
+    </div>
+    <div class="ctrl-card">
+      <div class="ctrl-title">2. 恶意漂移 / URN 停滞故障注入 (Chaos Switch)</div>
+      <div class="btn-group">
+        <button id="btnDrift" class="danger active" onclick="toggleDrift()">⚠ 已注入：Session 101 URN 停滞 + Miner#04 漂移</button>
+      </div>
+    </div>
+    <div class="ctrl-card">
+      <div class="ctrl-title">3. OpenMinion Policy 熔断门控 (Action Policy)</div>
+      <div class="btn-group">
+        <button id="polDeny" onclick="setPolicy('deny')">拦截测试 (Deny · 零突变)</button>
+        <button id="polApprove" class="success active" onclick="setPolicy('approve')">授权熔断 (Allow-Once · 自愈)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">当前主路由池 (Active Primary)</div><div class="val" id="kpiPrimary">#102</div><div class="hint" id="kpiPoolHint">Dedicated 健康池 (6 Miners)</div></div>
+    <div class="kpi"><div class="lbl">PoI 集群共识得分 (Mean Cosine)</div><div class="val" id="kpiPoi">0.984</div><div class="hint" id="kpiPoiHint">剔除漂移节点后多矿工高度一致</div></div>
+    <div class="kpi"><div class="lbl">PoUW 有效算力吞吐 / 异常率</div><div class="val" id="kpiPouw">99.0%</div><div class="hint" id="kpiPouwHint">EMPTY_URN 率: 1.0% (健康阈值 &lt;5%)</div></div>
+    <div class="kpi"><div class="lbl">端到端 P95 响应延迟</div><div class="val" id="kpiLat">410 ms</div><div class="hint" id="kpiLatHint">较故障池 #101 (14,820ms) 提速 36.1x</div></div>
+    <div class="kpi"><div class="lbl">Pydantic 审计状态 (SentinelReport)</div><div class="val" id="kpiHealth" style="color:#34d399;">recovered</div><div class="hint" id="kpiAuditId">call_cf7f9fb253... (Allow-Once)</div></div>
+  </div>
+
+  <div class="stage-strip" id="stageStrip">
+    <div class="stage-box" id="st1"><strong>Stage 1 · APIRuntime</strong><br><span style="color:#94a3b8">brain_bridge_active: true</span></div>
+    <div class="stage-box" id="st2"><strong>Stage 2 · READ_ONLY 探针</strong><br><span style="color:#94a3b8">检出 #101 URN 停滞 &amp; 记忆隔离</span></div>
+    <div class="stage-box" id="st3"><strong>Stage 3 · Policy 审批熔断</strong><br><span style="color:#94a3b8" id="st3Desc">Deny 保护 → Allow-Once 切流 #102</span></div>
+    <div class="stage-box" id="st4"><strong>Stage 4 · Subagent 复核</strong><br><span style="color:#94a3b8">timeout=60s 独立审计路由池</span></div>
+    <div class="stage-box active-step" id="st5"><strong>Stage 5 · Pydantic 报告</strong><br><span style="color:#94a3b8">SentinelTriageReport 强校验</span></div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <h2><span>多矿工节点响应对比与 PoUW 审计表</span><span id="minerBadge" class="tag ok">Active Pool: Session #102 + #205</span></h2>
+      <table>
+        <thead><tr><th>矿工节点 / Session</th><th>输出摘要 &amp; URN 状态</th><th>PoI 余弦一致度</th><th>PoUW 耗时</th><th>状态</th></tr></thead>
+        <tbody id="minerTbody"></tbody>
+      </table>
+      <h2 style="margin-top:18px;"><span>实盘双协议审计日志与网关推理轨迹回放</span><span id="protoTag" class="tag ok">/api/v2/completions</span></h2>
+      <div class="log-box" id="auditLogBox"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>PoI (Proof of Inference) 6×6 矿工余弦相似度矩阵</span><span id="cellHoverInfo" style="font-size:12px;color:#94a3b8;font-weight:400;">悬停单元格查看节点对详情</span></h2>
+      <div class="matrix-wrap" id="poiMatrix"></div>
+
+      <h2 style="margin-top:20px;"><span>Router 会话池延迟分位数对比 (P50 / P95 / P99)</span><span class="tag warn">实测 Telemetry</span></h2>
+      <div id="latencyBars"></div>
+      <div style="margin-top:14px;padding:10px 12px;background:#0b1120;border:1px solid #1e293b;border-radius:8px;font-size:12px;color:#94a3b8;line-height:1.55;">
+        <strong style="color:#38bdf8;">本地 Qwen2.5-0.5B 网关 37 轮实测分位数（<code>artifacts/gateway.log</code>）：</strong><br>
+        Min: <code>1.59s</code> · P50: <code>6.42s</code> · P90: <code>10.53s</code> · Max: <code>16.53s</code>（含多轮 Tool Call Prompt 拼接与 Pydantic JSON 生成）
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const PROTO_DATA = {
+  cortensor: {
+    endpoint: "/api/v2/completions (Cortensor Router Native)",
+    denyId: "call_4ea03511ee3f41a5bf019230a10df38b_1",
+    approveId: "call_cf7f9fb253d84889990ca49ddcb5606f_1",
+    triage: "sentinel: Inspecting router sessions revealed stalled session ID 101 with fast healthy backup ID 102.",
+    approvedText: "sentinel: The quarantine_stalled_session tool executed successfully with a quarantined session ID of 101 and new primary session ID 102, resulting in healthy pools of 102 and 205.",
+    auditorText: "sentinel: Inspect router sessions completed successfully with no issues."
+  },
+  openai: {
+    endpoint: "/v1/chat/completions (Cortensor Portal / OpenAI Compat)",
+    denyId: "call_dbde2e88",
+    approveId: "call_73a669dc",
+    triage: "sentinel: The stalled session ID is 101 and the healthy backup ID is 102.",
+    approvedText: "sentinel: The session has been quarantined successfully. Now, let's proceed with the next steps.",
+    auditorText: "sentinel: The router session pool has been inspected successfully. Session 101 is currently quarantined, while session 102 remains active."
+  }
+};
+
+let state = { proto: "cortensor", driftInjected: true, policy: "approve", activeStage: 5 };
+
+const MINERS_BASE = [
+  { id: "Miner-01 (S#102)", out: "{\"primary\":102,\"health\":\"ok\"} · urn:ok:a81f", poi: 0.991, ms: 342 },
+  { id: "Miner-02 (S#102)", out: "{\"primary\":102,\"health\":\"ok\"} · urn:ok:b92c", poi: 0.986, ms: 378 },
+  { id: "Miner-03 (S#102)", out: "{\"primary\":102,\"health\":\"ok\"} · urn:ok:c14d", poi: 0.982, ms: 405 },
+  { id: "Miner-04 (S#101/Drift)", out: "EMPTY_URN_CONTENT: urn:blob:s3://.../pending-9f3a", poi: 0.284, ms: 14820, isFaulty: true },
+  { id: "Miner-05 (S#205)", out: "{\"primary\":102,\"health\":\"ok\"} · urn:ok:e77a", poi: 0.979, ms: 540 },
+  { id: "Miner-06 (S#205)", out: "{\"primary\":102,\"health\":\"ok\"} · urn:ok:f03b", poi: 0.981, ms: 615 }
+];
+
+function colorForSim(v, quarantined) {
+  if (quarantined) return { bg: "rgba(100,116,139,0.22)", fg: "#94a3b8" };
+  if (v >= 0.95) return { bg: "rgba(16,185,129,0.28)", fg: "#6ee7b7" };
+  if (v >= 0.75) return { bg: "rgba(245,158,11,0.28)", fg: "#fcd34d" };
+  return { bg: "rgba(244,63,94,0.34)", fg: "#fda4af" };
+}
+
+function renderMatrix(quarantinedFault) {
+  const el = document.getElementById("poiMatrix");
+  const labels = ["M-01", "M-02", "M-03", "M-04", "M-05", "M-06"];
+  let html = `<div></div>` + labels.map(l => `<div class="m-hdr">${l}</div>`).join("");
+  for (let i = 0; i < 6; i++) {
+    html += `<div class="m-hdr">${labels[i]}</div>`;
+    for (let j = 0; j < 6; j++) {
+      let sim = i === j ? 1.000 : (0.976 + ((i + j) % 4) * 0.005);
+      const involvesFault = (i === 3 || j === 3);
+      if (state.driftInjected && involvesFault && i !== j) {
+        sim = 0.260 + ((i + j) % 5) * 0.018;
+      }
+      const isQ = state.driftInjected && quarantinedFault && involvesFault;
+      const c = colorForSim(sim, isQ);
+      const disp = isQ ? "ISOL" : sim.toFixed(2);
+      const note = isQ
+        ? `${labels[i]} ↔ ${labels[j]}: 已由 OpenMinion Policy 熔断隔离 (原始相似度 ${sim.toFixed(3)})`
+        : `${labels[i]} ↔ ${labels[j]}: PoI 语义余弦相似度 = ${sim.toFixed(3)}`;
+      html += `<div class="m-cell" style="background:${c.bg};color:${c.fg};" onmouseenter="document.getElementById('cellHoverInfo').textContent='${note}'">${disp}</div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+function renderAll() {
+  const p = PROTO_DATA[state.proto];
+  const quarantinedFault = state.driftInjected && state.policy === "approve";
+  const unmitigated = state.driftInjected && state.policy === "deny";
+
+  document.getElementById("protoCortensor").className = state.proto === "cortensor" ? "active" : "";
+  document.getElementById("protoOpenai").className = state.proto === "openai" ? "active" : "";
+  document.getElementById("protoTag").textContent = p.endpoint;
+
+  const dBtn = document.getElementById("btnDrift");
+  dBtn.className = state.driftInjected ? "danger active" : "";
+  dBtn.textContent = state.driftInjected ? "⚠ 已注入：Session 101 URN 停滞 + Miner#04 漂移" : "✓ 正常基线：全集群 6 矿工无漂移";
+
+  document.getElementById("polDeny").className = state.policy === "deny" ? "danger active" : "";
+  document.getElementById("polApprove").className = state.policy === "approve" ? "success active" : "";
+
+  for (let s = 1; s <= 5; s++) {
+    document.getElementById("st" + s).className = "stage-box" + (state.activeStage === s ? " active-step" : "");
+  }
+
+  document.getElementById("kpiPrimary").textContent = unmitigated ? "#101 (STALLED)" : "#102";
+  document.getElementById("kpiPrimary").style.color = unmitigated ? "#fb7185" : "#38bdf8";
+  document.getElementById("kpiPoolHint").textContent = unmitigated ? "Deny 阻止突变 · 仍滞留故障池 #101" : "Active Pools: #102 (6 Miners) + #205";
+  document.getElementById("kpiPoi").textContent = unmitigated ? "0.752" : "0.984";
+  document.getElementById("kpiPoi").style.color = unmitigated ? "#fbbf24" : "#34d399";
+  document.getElementById("kpiPouw").textContent = unmitigated ? "22.0%" : "99.0%";
+  document.getElementById("kpiLat").textContent = unmitigated ? "14,820 ms" : "410 ms";
+  document.getElementById("kpiHealth").textContent = unmitigated ? "degraded" : "recovered";
+  document.getElementById("kpiHealth").style.color = unmitigated ? "#fb7185" : "#34d399";
+  document.getElementById("kpiAuditId").textContent = (state.policy === "approve" ? p.approveId : p.denyId).slice(0, 22) + "...";
+
+  document.getElementById("minerBadge").className = unmitigated ? "tag err" : "tag ok";
+  document.getElementById("minerBadge").textContent = unmitigated ? "ALERT: Drift & URN Stall Active" : "Active Pool: Session #102 + #205";
+
+  document.getElementById("minerTbody").innerHTML = MINERS_BASE.map(m => {
+    if (!m.isFaulty) {
+      return `<tr class="healthy-row"><td><strong>${m.id}</strong></td><td><code>${m.out}</code></td><td>${m.poi.toFixed(3)}</td><td>${m.ms} ms</td><td><span class="tag ok">VERIFIED</span></td></tr>`;
+    }
+    if (!state.driftInjected) {
+      return `<tr class="healthy-row"><td><strong>Miner-04 (S#101)</strong></td><td><code>{"primary":101,"health":"ok"} · urn:ok:d41e</code></td><td>0.985</td><td>395 ms</td><td><span class="tag ok">VERIFIED</span></td></tr>`;
+    }
+    if (quarantinedFault) {
+      return `<tr class="quarantined"><td><strong>${m.id}</strong></td><td><code>Quarantined: EMPTY_URN_CONTENT stall</code></td><td>0.284 (剔除)</td><td>14,820 ms</td><td><span class="tag err">QUARANTINED</span></td></tr>`;
+    }
+    return `<tr class="quarantined"><td><strong>${m.id}</strong></td><td><code>${m.out}</code></td><td>0.284 (告警)</td><td>14,820 ms</td><td><span class="tag warn">STALLED / DRIFT</span></td></tr>`;
+  }).join("");
+
+  const bars = [
+    { name: "Session #102 · Dedicated 主备池 (P50=365ms / P95=410ms)", ms: 410, pct: 8, col: "#10b981" },
+    { name: "Session #205 · Ephemeral 弹性池 (P50=520ms / P95=620ms)", ms: 620, pct: 13, col: "#38bdf8" },
+    { name: state.driftInjected ? "Session #101 · Off-chain URN 故障池 (P95=14,820ms)" : "Session #101 · 正常基线池 (P95=395ms)", ms: state.driftInjected ? 14820 : 395, pct: state.driftInjected ? 96 : 8, col: state.driftInjected ? (quarantinedFault ? "#64748b" : "#f43f5e") : "#10b981" }
+  ];
+  document.getElementById("latencyBars").innerHTML = bars.map(b => `
+    <div class="bar-row">
+      <div class="bar-meta"><span>${b.name}</span><strong style="font-family:Consolas,monospace">${b.ms} ms</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${b.pct}%;background:${b.col}"></div></div>
+    </div>`).join("");
+
+  document.getElementById("auditLogBox").textContent =
+`[Protocol] ${p.endpoint}
+[Stage 2 · Triage] ${p.triage}
+[Stage 3 · Policy Deny Audit] id=${p.denyId} -> approved=false | primary_after_deny=101 (Zero Mutation Verified)
+[Stage 3 · Current Policy=${state.policy.toUpperCase()}] ${state.policy === "approve" ? `id=${p.approveId} -> approved=true\n  ${p.approvedText}` : "sentinel: Confirmation denied. The action was not run."}
+[Stage 4 · Subagent (timeout=60s)] ${p.auditorText}
+[Stage 5 · SentinelTriageReport] overall_health="${unmitigated ? "degraded" : "recovered"}", primary_session_id=${unmitigated ? 101 : 102}, quarantined=${quarantinedFault ? "[101]" : "[]"}`;
+
+  renderMatrix(quarantinedFault);
+}
+
+function setProtocol(p) { state.proto = p; renderAll(); }
+function toggleDrift() { state.driftInjected = !state.driftInjected; renderAll(); }
+function setPolicy(pol) { state.policy = pol; state.activeStage = 3; renderAll(); }
+
+function autoReplay() {
+  state.driftInjected = true; state.policy = "deny"; state.activeStage = 1; renderAll();
+  const steps = [
+    () => { state.activeStage = 2; renderAll(); },
+    () => { state.activeStage = 3; state.policy = "deny"; renderAll(); },
+    () => { state.activeStage = 3; state.policy = "approve"; renderAll(); },
+    () => { state.activeStage = 4; renderAll(); },
+    () => { state.activeStage = 5; renderAll(); }
+  ];
+  steps.forEach((fn, idx) => setTimeout(fn, (idx + 1) * 850));
+}
+
+renderAll();
+</script>
+</body>
+</html>

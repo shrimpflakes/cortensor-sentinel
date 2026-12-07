@@ -6,7 +6,9 @@
 - **Elevator Pitch / Tagline**:
   > Inspectable SRE & session-failover agent built on the OpenMinion 0.1 Python SDK for Cortensor Mainnet Full Alpha routers, exercising 9 core SDK building blocks and shipping with 4 verified upstream OpenMinion bug fixes.
 - **Tracks / Tags**: `agentic`, `openai`, `sdk`, `Cortensor`, `OpenMinion`, `Python`
-- **Demo Video File**: `demo_Recording/cortensor_sentinel_demo.mp4` (1080p H.264 + narrated audio, ~1m30s)
+- **Public GitHub Repository**: https://github.com/shrimpflakes/cortensor-sentinel
+- **Demo Video Link (YouTube)**: https://youtu.be/dQAsycVyH1M
+- **Demo Video File**: `demo_Recording/cortensor_sentinel_demo.mp4` (1080p H.264 + narrated audio, 2m13s)
 
 ---
 

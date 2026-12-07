@@ -4,6 +4,9 @@
 
 Built for **Cortensor Hackathon #5** (*Mainnet Full Alpha Builder Round*). `Cortensor Sentinel` helps Cortensor node operators and builders automatically detect `EMPTY_URN_CONTENT` (`urn:blob` off-chain result stalls) across Router session pools, verify runtime health probes, quarantine stalled sessions behind human-in-the-loop OpenMinion policy approval, audit failover state via a bounded subagent, and emit a Pydantic-validated SRE report.
 
+- **Narrated Demo Video (YouTube, 2m13s, 1080p)**: https://youtu.be/dQAsycVyH1M
+- **GitHub Repository**: https://github.com/shrimpflakes/cortensor-sentinel
+
 ---
 
 ## Architecture & OpenMinion SDK Workflow
@@ -32,8 +35,8 @@ flowchart LR
 
 ### 1. Setup Environment
 ```bash
-git clone <YOUR_PUBLIC_REPO_URL>
-cd cortensor-openminion-agent
+git clone https://github.com/shrimpflakes/cortensor-sentinel.git
+cd cortensor-sentinel
 python -m venv .venv
 # Windows PowerShell:
 .venv\Scripts\Activate.ps1

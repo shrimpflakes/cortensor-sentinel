@@ -22,9 +22,17 @@
 </head>
 <body>
 <div class="wrap">
-  <span class="badge">✓ 实盘真模型已跑通 · 8 项回归测试全绿 · 1080p 有声演示视频已生成</span>
+  <span class="badge">✓ 实盘真模型已跑通 · 8 项回归测试全绿 · PoI/PoUW 交互回放看板已就绪</span>
   <h1>Cortensor Hackathon #5 · 一键交卷领航台（总奖池 $1,150 USD）</h1>
   <p style="color:#94a3b8;font-size:14px;margin-top:4px;">截止时间：<strong>2026-12-19 15:59（北京时间）</strong> · 作品：<code>Cortensor Sentinel</code>（OpenMinion 0.1 Python SDK）</p>
+
+  <div style="margin:16px 0;padding:16px 18px;background:linear-gradient(90deg,rgba(2,132,199,0.22),rgba(16,185,129,0.18));border:1px solid #38bdf8;border-radius:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+    <div>
+      <strong style="color:#f8fafc;font-size:15px;">🛡 冲冠新增：PoI / PoUW 多矿工共识审计与异常回放交互看板</strong>
+      <div style="color:#cbd5e1;font-size:13px;margin-top:4px;">免后端纯浏览器交互 · 双协议实盘轨迹切换、6×6 PoI 余弦矩阵、延迟分位数与恶意漂移熔断开关</div>
+    </div>
+    <a class="btn" style="background:#10b981;color:#052e16;font-weight:800;" href="consensus_replay.html" target="_blank">打开 PoI/PoUW 共识交互回放看板 ↗</a>
+  </div>
 
   <h2>第一步：预览自动生成的 1080p 英文配音演示视频（上传至 YouTube/Loom 或 DoraHacks）</h2>
   <video controls src="demo_Recording/cortensor_sentinel_demo.mp4"></video>
@@ -38,23 +46,31 @@
 
   <div class="btns">
     <a class="btn" href="https://dorahacks.io/hackathon/2418/detail" target="_blank">1. 打开 DoraHacks #5 提交页 ↗</a>
-    <a class="btn" href="https://github.com/OpenMinion/openminion" target="_blank">2. Fork &amp; Star OpenMinion ↗</a>
-    <a class="btn" href="https://github.com/new" target="_blank">3. 新建公开 GitHub 仓库 ↗</a>
+    <a class="btn" href="https://github.com/shrimpflakes/cortensor-sentinel" target="_blank">2. 查看线上 GitHub 仓库 ↗</a>
+    <a class="btn" href="https://youtu.be/dQAsycVyH1M" target="_blank">3. 查看 YouTube 演示视频 ↗</a>
     <a class="btn" href="https://github.com/OpenMinion/openminion/issues/new" target="_blank">4. 提交 Bonus Bug Issue ↗</a>
   </div>
 
   <h2>表单一键复制区</h2>
   <div class="btns">
     <button class="btn copy" onclick="cp('f_title')">复制作品标题 (Build Name)</button>
+    <button class="btn copy" onclick="cp('f_repo')">复制 GitHub 链接</button>
+    <button class="btn copy" onclick="cp('f_yt')">复制 YouTube 链接</button>
     <button class="btn copy" onclick="cp('f_pitch')">复制一句话简介 (Tagline)</button>
     <button class="btn copy" onclick="cp('f_desc')">复制完整参赛说明 (Markdown)</button>
     <button class="btn sec" onclick="cp('f_issue')">复制 OpenMinion Bug Issue 正文</button>
   </div>
 
   <textarea id="f_title" rows="1" readonly>Cortensor Sentinel — OpenMinion 0.1 Router Triage & Failover Agent</textarea>
+  <textarea id="f_repo" rows="1" readonly>https://github.com/shrimpflakes/cortensor-sentinel</textarea>
+  <textarea id="f_yt" rows="1" readonly>https://youtu.be/dQAsycVyH1M</textarea>
   <textarea id="f_pitch" rows="2" readonly>Inspectable SRE & policy-gated session-failover agent built on the OpenMinion 0.1 Python SDK for Cortensor Mainnet Alpha routers, exercising 9 SDK building blocks with 4 verified upstream bug fixes.</textarea>
   <textarea id="f_desc" rows="7" readonly>## Overview
-Cortensor Sentinel is a repeatable, real-model-backed diagnostic and failover agent built with the OpenMinion 0.1 Python SDK (openminion==0.1.25). It detects EMPTY_URN_CONTENT (urn:blob off-chain stalls) across Cortensor Router session pools, gates session quarantine behind human-in-the-loop OpenMinion Action Policy approvals, audits failover logs via a bounded subagent, and emits a Pydantic-validated SentinelTriageReport.
+Cortensor Sentinel is a repeatable, real-model-backed diagnostic and failover agent built with the OpenMinion 0.1 Python SDK (openminion==0.1.25).
+- Public Repository: https://github.com/shrimpflakes/cortensor-sentinel
+- Demo Video (2m13s): https://youtu.be/dQAsycVyH1M
+
+It detects EMPTY_URN_CONTENT (urn:blob off-chain stalls) across Cortensor Router session pools, gates session quarantine behind human-in-the-loop OpenMinion Action Policy approvals, audits failover logs via a bounded subagent, and emits a Pydantic-validated SentinelTriageReport.
 
 ## OpenMinion 0.1 SDK Building Blocks Exercised (9 Modules)
 1. Shared APIRuntime lifecycle & runtime_posture() diagnostics
